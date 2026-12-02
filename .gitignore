@@ -7,7 +7,6 @@
 /data/
 /db-images/
 /bd-images/
-/test_images/
 
 # Docs, migrations, paper assets & whitepapers
 /migrations/
