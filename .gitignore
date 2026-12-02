@@ -1,0 +1,21 @@
+# Rust build artifacts
+/target/
+**/*.rs.bk
+*.pdb
+
+# Datasets, local DB state & test images
+/data/
+/db-images/
+/bd-images/
+/test_images/
+
+# Docs, migrations, paper assets & whitepapers
+/migrations/
+/paper_assets/
+/ADVERSARIAL_REPORT.md
+/ARCHITECTURE.md
+*.docx
+*.pdf
+
+# Node dependencies
+node_modules/

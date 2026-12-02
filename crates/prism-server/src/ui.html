@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HashLens — Prism Triage &amp; Perceptual Hashing</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --border: #2a2f3d;
+      --text: #e6e8ef;
+      --muted: #9399ab;
+      --accent: #6366f1;
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 980px; margin: 0 auto; padding: 32px 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .badge { font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: #232736; color: var(--muted); border: 1px solid var(--border); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.06);
+    }
+    .dropzone p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    input[type="file"] { display: none; }
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #11131a;
+      color: var(--text);
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.92; }
+    .preview { margin-top: 14px; max-width: 100%; max-height: 220px; border-radius: 8px; display: none; border: 1px solid var(--border); }
+    .alert {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      display: none;
+    }
+    .alert.high { display: block; background: var(--red-bg); border-color: var(--red); color: #fecaca; }
+    .alert.medium { display: block; background: var(--amber-bg); border-color: var(--amber); color: #fde68a; }
+    .alert.low { display: block; background: var(--green-bg); border-color: var(--green); color: #a7f3d0; }
+    .alert-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 4px; }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .metric { background: #11131a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .metric .k { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .metric .v { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    pre {
+      background: #11131a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      margin-top: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>HashLens · Prism Triage Engine</h1>
+        <div style="color: var(--muted); font-size: 0.88rem;">Deterministic Non-AI Perceptual Hashing (DWT + DCT + ORB + RANSAC)</div>
+      </div>
+      <span class="badge" id="clusterCount">Loading DB...</span>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Test / Scan an Image</h2>
+        <div class="dropzone" id="checkZone">
+          <p><strong>Click or drop an image</strong> (JPG, PNG, WebP, BMP) to check against the banned database</p>
+          <input type="file" id="checkInput" accept="image/*" />
+        </div>
+        <img id="checkPreview" class="preview" alt="Preview" />
+
+        <div id="resultAlert" class="alert">
+          <div class="alert-title" id="alertTitle"></div>
+          <div id="alertDesc" style="font-size: 0.88rem;"></div>
+        </div>
+
+        <div class="metrics" id="metricsBox" style="display:none;">
+          <div class="metric"><div class="k">Global Sim</div><div class="v" id="mSim">-</div></div>
+          <div class="metric"><div class="k">RANSAC Inliers</div><div class="v" id="mInliers">-</div></div>
+          <div class="metric"><div class="k">Pipeline Time</div><div class="v" id="mTime">-</div></div>
+        </div>
+
+        <pre id="jsonOut" style="display:none;"></pre>
+      </div>
+
+      <div class="card">
+        <h2>2. Add Image to Banned DB</h2>
+        <input type="text" id="banCategory" value="BANNED_CONTENT" placeholder="Category (e.g. COPYRIGHT_BAN)" />
+        <div class="dropzone" id="banZone">
+          <p><strong>Click or drop an image</strong> to hash &amp; add to the banned database</p>
+          <input type="file" id="banInput" accept="image/*" />
+        </div>
+        <div id="banStatus" style="margin-top: 12px; font-size: 0.88rem; color: var(--muted);"></div>
+
+        <h2 style="margin-top: 24px;">Indexed Banned Clusters</h2>
+        <div style="max-height: 260px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Category</th><th>Keypoints</th><th>Hash Prefix</th></tr>
+            </thead>
+            <tbody id="clusterTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="layersCard" style="margin-top: 20px; display: none;">
+      <h2>How Prism Sees This Image (Pipeline Layers)</h2>
+      <p style="color: var(--muted); font-size: 0.86rem; margin-top: -6px;">
+        Internal visual representation of Stage 1 (Sanitization &amp; ORB Pyramid) and Stage 2 (YCbCr + 384-bit DWT/DCT Hash).
+      </p>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 12px;">
+        <div class="metric">
+          <div class="k">1A. Cropped + ORB Keypoints</div>
+          <img id="layerOrb" style="width:100%; border-radius:6px; margin-top:6px;" />
+        </div>
+        <div class="metric">
+          <div class="k">1B. Median + DCT Q75 (256×256)</div>
+          <img id="layerFreq" style="width:100%; border-radius:6px; margin-top:6px;" />
+        </div>
+        <div class="metric">
+          <div class="k">2A. Y Luminance (2D Haar DWT)</div>
+          <img id="layerY" style="width:100%; border-radius:6px; margin-top:6px;" />
+        </div>
+        <div class="metric">
+          <div class="k">2B. Cb Chrominance (DCT)</div>
+          <img id="layerCb" style="width:100%; border-radius:6px; margin-top:6px;" />
+        </div>
+        <div class="metric">
+          <div class="k">2C. Cr Chrominance (DCT)</div>
+          <img id="layerCr" style="width:100%; border-radius:6px; margin-top:6px;" />
+        </div>
+        <div class="metric">
+          <div class="k">2D. 384-bit Hash Matrix (Y / CbCr)</div>
+          <img id="layerBits" style="width:100%; border-radius:6px; margin-top:6px; image-rendering: pixelated;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const checkZone = document.getElementById('checkZone');
+    const checkInput = document.getElementById('checkInput');
+    const banZone = document.getElementById('banZone');
+    const banInput = document.getElementById('banInput');
+
+    function wireZone(zone, input, handler) {
+      zone.addEventListener('click', () => input.click());
+      input.addEventListener('change', (e) => { if (e.target.files[0]) handler(e.target.files[0]); });
+      zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('dragover'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        if (e.dataTransfer.files[0]) handler(e.dataTransfer.files[0]);
+      });
+    }
+
+    async function handleCheck(file) {
+      const preview = document.getElementById('checkPreview');
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/check', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      const alertEl = document.getElementById('resultAlert');
+      const titleEl = document.getElementById('alertTitle');
+      const descEl = document.getElementById('alertDesc');
+      const metricsBox = document.getElementById('metricsBox');
+      const jsonOut = document.getElementById('jsonOut');
+
+      const layersCard = document.getElementById('layersCard');
+      if (data.layers) {
+        layersCard.style.display = 'block';
+        document.getElementById('layerOrb').src = data.layers.stage1_orb_keypoints;
+        document.getElementById('layerFreq').src = data.layers.stage1_freq_sanitized;
+        document.getElementById('layerY').src = data.layers.stage2_y_luminance;
+        document.getElementById('layerCb').src = data.layers.stage2_cb_chroma;
+        document.getElementById('layerCr').src = data.layers.stage2_cr_chroma;
+        document.getElementById('layerBits').src = data.layers.stage2_hash_bits;
+      }
+
+      const displayJson = { ...data };
+      delete displayJson.layers;
+      jsonOut.style.display = 'block';
+      jsonOut.textContent = JSON.stringify(displayJson, null, 2);
+
+      if (data.error) {
+        alertEl.className = 'alert medium';
+        titleEl.textContent = 'REJECTED / ERROR';
+        descEl.textContent = data.error;
+        metricsBox.style.display = 'none';
+        return;
+      }
+
+      metricsBox.style.display = 'grid';
+      document.getElementById('mSim').textContent = (data.confidence_score * 100).toFixed(2) + '%';
+      document.getElementById('mInliers').textContent = data.match_details ? data.match_details.ransac_inliers : '0';
+      document.getElementById('mTime').textContent = data.processing_metrics.pipeline_execution_ms.toFixed(2) + ' ms';
+
+      if (data.triage_priority === 'CRITICAL') {
+        alertEl.className = 'alert high';
+        titleEl.textContent = 'BANNED IMAGE DETECTED — BLOCKED';
+        descEl.textContent = `Matched cluster #${data.match_details.cluster_id} (${data.match_details.category}). Action: ${data.recommended_action}`;
+      } else if (data.triage_priority === 'MEDIUM') {
+        alertEl.className = 'alert medium';
+        titleEl.textContent = 'WARNING — POSSIBLE MATCH (REVIEW QUEUE)';
+        descEl.textContent = `Partial match with cluster #${data.match_details.cluster_id} (${data.match_details.category}). Action: ${data.recommended_action}`;
+      } else {
+        alertEl.className = 'alert low';
+        titleEl.textContent = 'CLEAN — NO BANNED MATCH';
+        descEl.textContent = 'Image does not match any banned signature in the database.';
+      }
+      loadClusters();
+    }
+
+    async function handleBan(file) {
+      const cat = document.getElementById('banCategory').value || 'BANNED_CONTENT';
+      const fd = new FormData();
+      fd.append('category', cat);
+      fd.append('file', file);
+      const res = await fetch('/api/ban', { method: 'POST', body: fd });
+      const data = await res.json();
+      const status = document.getElementById('banStatus');
+      if (data.error) {
+        status.textContent = 'Error: ' + data.error;
+      } else {
+        status.textContent = `Added cluster #${data.cluster_id} (${data.category}) — ${data.keypoints_count} keypoints.`;
+        loadClusters();
+      }
+    }
+
+    async function loadClusters() {
+      const res = await fetch('/api/clusters');
+      const list = await res.json();
+      document.getElementById('clusterCount').textContent = `${list.length} Banned Clusters`;
+      const tbody = document.getElementById('clusterTable');
+      tbody.innerHTML = list.map(c => `
+        <tr>
+          <td>#${c.cluster_id}</td>
+          <td>${c.category}</td>
+          <td>${c.keypoints_count}</td>
+          <td class="mono">${c.hash_prefix}</td>
+        </tr>
+      `).join('');
+    }
+
+    wireZone(checkZone, checkInput, handleCheck);
+    wireZone(banZone, banInput, handleBan);
+    loadClusters();
+  </script>
+</body>
+</html>

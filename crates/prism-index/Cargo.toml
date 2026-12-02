@@ -1,0 +1,9 @@
+[package]
+name = "prism-index"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SIMD Hamming scanner, LSH band indexing, and cluster assimilation for Prism"
+
+[dependencies]
+prism-core = { path = "../prism-core" }

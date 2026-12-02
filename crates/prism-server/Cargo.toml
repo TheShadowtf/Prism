@@ -1,0 +1,16 @@
+[package]
+name = "prism-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "HTTP Triage API and interactive web UI for HashLens (Prism Engine)"
+
+[dependencies]
+prism-core = { path = "../prism-core" }
+prism-index = { path = "../prism-index" }
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = "0.25"
+tokio-postgres = "0.7"

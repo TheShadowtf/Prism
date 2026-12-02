@@ -1,0 +1,8 @@
+[package]
+name = "prism-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure-math, zero-dependency perceptual hashing, ORB+RANSAC, and triage core"
+
+[dependencies]

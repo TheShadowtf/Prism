@@ -1,0 +1,12 @@
+[package]
+name = "prism-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "WebAssembly / WASI entrypoints for Prism perceptual hashing engine"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+prism-core = { path = "../prism-core" }
